@@ -1,6 +1,6 @@
 # 🎯 iGUN - Web-Based FPS with Native Mobile Controller
 
-![iGun Banner](https://img.shields.io/badge/Status-Completed-success?style=for-the-badge)
+![iGun Banner](https://img.shields.io/badge/Status-40% Completed-success?style=for-the-badge)
 ![Tech Stack](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
 ![Three.js](https://img.shields.io/badge/Three.js-black?style=for-the-badge&logo=three.js&logoColor=white)
 ![WebSocket](https://img.shields.io/badge/WebSocket-010101?style=for-the-badge&logo=socket.io&logoColor=white)
