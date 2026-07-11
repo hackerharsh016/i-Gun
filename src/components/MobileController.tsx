@@ -1,27 +1,26 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import * as THREE from 'three';
 
-// Global audio context for haptic sound fallback on iOS
 let audioCtx: AudioContext | null = null;
 
 function playGunshot() {
   if (!audioCtx) return;
   if (audioCtx.state === 'suspended') audioCtx.resume();
-  
+
   const osc = audioCtx.createOscillator();
   const gainNode = audioCtx.createGain();
-  
+
   osc.type = 'square';
   osc.frequency.setValueAtTime(150, audioCtx.currentTime);
   osc.frequency.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
-  
+
   gainNode.gain.setValueAtTime(1, audioCtx.currentTime);
   gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
-  
+
   osc.connect(gainNode);
   gainNode.connect(audioCtx.destination);
-  
+
   osc.start();
   osc.stop(audioCtx.currentTime + 0.2);
 }
@@ -40,12 +39,27 @@ export const MobileController: React.FC = () => {
   const [joystickPos, setJoystickPos] = useState({ x: 0, y: 0 });
   const lastShootTime = useRef(0);
 
+  const currentDeviceQuat = useRef<THREE.Quaternion>(new THREE.Quaternion());
+  const baseInverseRef = useRef<THREE.Quaternion>(new THREE.Quaternion());
+  const deviceEuler = useRef<THREE.Euler>(new THREE.Euler());
+  const q0 = useRef<THREE.Quaternion>(new THREE.Quaternion());
+  const q1 = useRef<THREE.Quaternion>(new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5)));
+  const zee = useRef<THREE.Vector3>(new THREE.Vector3(0, 0, 1));
+
+  const calibrate = () => {
+
+    baseInverseRef.current.copy(currentDeviceQuat.current).invert();
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ type: 'HAPTIC_EVENT', payload: { pattern: 'light' } }));
+    }
+  };
+
   const startController = async () => {
-    // Initialize audio context on user interaction
+
     if (!audioCtx) {
       audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
     }
-    
+
     if (typeof (DeviceOrientationEvent as any).requestPermission === 'function') {
       try {
         const permissionState = await (DeviceOrientationEvent as any).requestPermission();
@@ -77,67 +91,54 @@ export const MobileController: React.FC = () => {
       setStatus('connected');
     };
 
-    const euler = new THREE.Euler();
-    const quaternion = new THREE.Quaternion();
-    const _zee = new THREE.Vector3(0, 0, 1);
-    const _q0 = new THREE.Quaternion();
-    
-    // Pistol Grip Offset:
-    // Screen faces Left (Phone +Z maps to Camera -X)
-    // Back faces Right (Phone -Z maps to Camera +X)
-    // Top faces Forward (Phone +Y maps to Camera -Z)
-    const m = new THREE.Matrix4().set(
-       0, 1,  0, 0,
-       0, 0, -1, 0,
-      -1, 0,  0, 0,
-       0, 0,  0, 1
-    );
-    const _q1 = new THREE.Quaternion().setFromRotationMatrix(m);
-
-    const handleOrientation = (event: DeviceOrientationEvent) => {
-      if (socket.readyState !== WebSocket.OPEN) return;
-
-      let alpha = event.alpha ? THREE.MathUtils.degToRad(event.alpha) : 0;
-      let beta = event.beta ? THREE.MathUtils.degToRad(event.beta) : 0;
-      let gamma = event.gamma ? THREE.MathUtils.degToRad(event.gamma) : 0;
-      let orient = window.orientation ? THREE.MathUtils.degToRad(window.orientation as number) : 0;
-
-      euler.set(beta, alpha, -gamma, 'YXZ');
-      quaternion.setFromEuler(euler);
-      quaternion.multiply(_q1);
-      quaternion.multiply(_q0.setFromAxisAngle(_zee, -orient));
-
-      socket.send(JSON.stringify({
-        type: 'STATE_UPDATE',
-        payload: {
-          q: [quaternion.x, quaternion.y, quaternion.z, quaternion.w]
-        }
-      }));
-    };
-
     const handleMotion = (event: DeviceMotionEvent) => {
       if (socket.readyState !== WebSocket.OPEN) return;
+
+      const now = performance.now();
 
       const acc = event.acceleration;
       if (acc && acc.x !== null && acc.y !== null && acc.z !== null) {
         const magnitude = Math.sqrt(acc.x * acc.x + acc.y * acc.y + acc.z * acc.z);
-        
-        const now = Date.now();
         if (magnitude > 15 && now - lastShootTime.current > 250) {
           socket.send(JSON.stringify({ type: 'STATE_UPDATE', payload: { g: ['shoot'] } }));
-          playGunshot(); // Procedural audio for haptic feedback
+          playGunshot(); 
           lastShootTime.current = now;
         }
       }
     };
 
-    window.addEventListener('deviceorientation', handleOrientation);
+    const handleOrientation = (event: DeviceOrientationEvent) => {
+      if (socket.readyState !== WebSocket.OPEN) return;
+
+      const alpha = event.alpha ? THREE.MathUtils.degToRad(event.alpha) : 0;
+      const beta = event.beta ? THREE.MathUtils.degToRad(event.beta) : 0;
+      const gamma = event.gamma ? THREE.MathUtils.degToRad(event.gamma) : 0;
+      const orient = window.orientation ? THREE.MathUtils.degToRad(window.orientation as number) : 0;
+
+      deviceEuler.current.set(beta, alpha, -gamma, 'YXZ');
+      const q = new THREE.Quaternion().setFromEuler(deviceEuler.current);
+      q.multiply(q1.current);
+      q.multiply(q0.current.setFromAxisAngle(zee.current, -orient));
+
+      currentDeviceQuat.current.copy(q);
+
+      const calibratedQuat = q.clone().multiply(baseInverseRef.current);
+
+      socket.send(JSON.stringify({
+        type: 'STATE_UPDATE',
+        payload: {
+          q: [calibratedQuat.x, calibratedQuat.y, calibratedQuat.z, calibratedQuat.w]
+        }
+      }));
+    };
+
     window.addEventListener('devicemotion', handleMotion);
+    window.addEventListener('deviceorientation', handleOrientation);
 
     socket.onclose = () => {
       setStatus('disconnected');
-      window.removeEventListener('deviceorientation', handleOrientation);
       window.removeEventListener('devicemotion', handleMotion);
+      window.removeEventListener('deviceorientation', handleOrientation);
     };
   };
 
@@ -150,10 +151,10 @@ export const MobileController: React.FC = () => {
     if (joystickRef.current.active) {
       const dx = e.clientX - joystickRef.current.startX;
       const dy = e.clientY - joystickRef.current.startY;
-      const maxRadius = 60; // Increased radius for better control
+      const maxRadius = 60; 
       const distance = Math.min(Math.hypot(dx, dy), maxRadius);
       const angle = Math.atan2(dy, dx);
-      
+
       const limitedX = Math.cos(angle) * distance;
       const limitedY = Math.sin(angle) * distance;
 
@@ -222,6 +223,25 @@ export const MobileController: React.FC = () => {
         <span className="text-3xl font-bold text-red-500 mb-4">JERK TO SHOOT</span>
         <span className="text-xl font-bold text-cyan-400">TOUCH ANYWHERE TO MOVE</span>
       </div>
+
+      <button 
+        onClick={(e) => { e.stopPropagation(); calibrate(); }}
+        className="absolute top-6 left-1/2 -translate-x-1/2 px-8 py-3 bg-white/10 border border-white/20 rounded-full text-white font-bold backdrop-blur-md active:bg-white/30 active:scale-95 transition-all shadow-lg z-10"
+      >
+        CALIBRATE
+      </button>
+
+      <button 
+        onClick={(e) => { 
+          e.stopPropagation(); 
+          if (ws && ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ type: 'STATE_UPDATE', payload: { g: ['jump'] } }));
+          }
+        }}
+        className="absolute bottom-12 right-12 w-24 h-24 bg-white/10 border-2 border-white/30 rounded-full text-white font-bold backdrop-blur-md active:bg-white/30 active:scale-95 transition-all shadow-lg z-10 flex items-center justify-center text-xl"
+      >
+        JUMP
+      </button>
 
       {joystickRef.current.active && (
         <div 

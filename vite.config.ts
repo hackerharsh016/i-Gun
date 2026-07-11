@@ -8,7 +8,7 @@ import { WebSocketServer } from 'ws'
 function getLocalIp() {
   const interfaces = os.networkInterfaces();
   for (const name of Object.keys(interfaces)) {
-    for (const iface of interfaces[name]) {
+    for (const iface of interfaces[name] || []) {
       if (iface.family === 'IPv4' && !iface.internal) {
         return iface.address;
       }
@@ -22,7 +22,7 @@ function iGunWSServer() {
     name: 'igun-ws-server',
     configureServer(server: any) {
       if (!server.httpServer) return;
-      
+
       const wss = new WebSocketServer({ noServer: true });
       const sessions = new Map();
 
@@ -34,7 +34,7 @@ function iGunWSServer() {
         }
       });
 
-      wss.on('connection', (ws: any, req: any) => {
+      wss.on('connection', (ws: any, _req: any) => {
         ws.on('message', (message: any) => {
           let data;
           try {
@@ -48,7 +48,7 @@ function iGunWSServer() {
               sessions.set(sessionId, { host: null, controller: null });
             }
             const session = sessions.get(sessionId);
-            
+
             if (role === 'host') {
               session.host = ws;
               if (session.controller) {
@@ -108,7 +108,6 @@ function iGunWSServer() {
   }
 }
 
-// https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), tailwindcss(), basicSsl(), iGunWSServer()],
   define: {

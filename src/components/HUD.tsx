@@ -18,7 +18,7 @@ export const HUD: React.FC = () => {
   return (
     <div className="absolute inset-0 pointer-events-none p-8 flex flex-col justify-between select-none overflow-hidden">
       <div className={`absolute inset-0 pointer-events-none transition-opacity duration-300 shadow-[inset_0_0_150px_rgba(255,0,0,0.8)] ${showDamage ? 'opacity-100' : 'opacity-0'}`}></div>
-      
+
       <div className="relative flex justify-between items-start z-10">
         <div className="flex flex-col">
           <span className="text-4xl font-black text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
@@ -44,7 +44,7 @@ export const HUD: React.FC = () => {
           <h1 className="text-8xl font-black text-red-600 drop-shadow-[0_0_30px_rgba(220,38,38,0.8)] mb-4 tracking-widest">YOU DIED</h1>
           <p className="text-3xl text-white font-bold mb-2">FINAL SCORE: {score}</p>
           <p className="text-xl text-neutral-400 mb-12">WAVES SURVIVED: {wave}</p>
-          
+
           <button 
             onClick={restart}
             className="px-12 py-6 bg-red-600 hover:bg-red-500 text-white text-3xl font-black rounded-xl shadow-[0_0_40px_rgba(220,38,38,0.5)] transition-all active:scale-95"

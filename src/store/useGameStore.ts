@@ -14,6 +14,8 @@ interface GameState {
   restart: () => void;
 }
 
+import { AudioEngine } from '../utils/AudioEngine';
+
 export const useGameStore = create<GameState>((set, get) => ({
   health: 100,
   score: 0,
@@ -27,29 +29,37 @@ export const useGameStore = create<GameState>((set, get) => ({
     const newHealth = Math.max(0, state.health - amount);
     return { health: newHealth, gameOver: newHealth <= 0 };
   }),
-  
+
   addScore: (points) => set((state) => {
     const newScore = state.score + points;
     const newWave = Math.floor(newScore / 500) + 1;
     return { score: newScore, wave: newWave };
   }),
-  
-  reload: () => set((state) => ({ ammo: state.maxAmmo })),
-  
+
+  reload: () => {
+    AudioEngine.playReload();
+    setTimeout(() => {
+      set((state) => ({ ammo: state.maxAmmo }));
+    }, 1500); 
+  },
+
   shoot: () => {
     const { ammo, gameOver } = get();
     if (gameOver) return false;
-    
+
     if (ammo > 0) {
+      AudioEngine.playGunshot();
       set({ ammo: ammo - 1 });
       if (ammo - 1 === 0) {
         setTimeout(() => {
           get().reload();
-        }, 1500);
+        }, 500);
       }
       return true;
+    } else {
+      AudioEngine.playEmptyClick();
+      return false;
     }
-    return false;
   },
 
   restart: () => set({

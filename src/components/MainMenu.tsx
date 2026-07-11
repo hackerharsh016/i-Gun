@@ -7,7 +7,7 @@ declare const __LOCAL_IP__: string;
 
 export const MainMenu: React.FC = () => {
   const { sessionId, status, connect } = useNetworkStore();
-  const [localIp, setLocalIp] = useState(() => {
+  const [localIp] = useState(() => {
     const host = window.location.hostname;
     return (host === 'localhost' || host === '127.0.0.1') ? __LOCAL_IP__ : host;
   });
@@ -21,7 +21,7 @@ export const MainMenu: React.FC = () => {
   return (
     <div className="flex flex-col items-center justify-center min-h-screen bg-neutral-900 text-white font-sans">
       <div className="absolute inset-0 bg-gradient-to-b from-blue-900/20 to-neutral-900 z-0"></div>
-      
+
       <div className="relative z-10 flex flex-col items-center max-w-md w-full bg-neutral-800/80 backdrop-blur-md p-8 rounded-2xl shadow-2xl border border-white/10">
         <h1 className="text-5xl font-black mb-2 tracking-tighter bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-cyan-300">
           iGUN
@@ -45,7 +45,7 @@ export const MainMenu: React.FC = () => {
                 includeMargin={false}
               />
             </div>
-            
+
             <div className="text-center space-y-2">
               <div className="flex items-center justify-center space-x-2 text-cyan-400 font-medium">
                 <Smartphone className="w-5 h-5" />
@@ -55,7 +55,7 @@ export const MainMenu: React.FC = () => {
                 Open the iGun iOS app and scan this code to link your controller.
               </p>
             </div>
-            
+
             <div className="mt-4 px-4 py-2 bg-black/30 rounded-lg font-mono text-xs text-neutral-400 border border-white/5">
               ID: {sessionId} | IP: {localIp}
             </div>

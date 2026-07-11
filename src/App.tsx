@@ -1,4 +1,3 @@
-import React from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { MainMenu } from './components/MainMenu';
 import { GameCanvas } from './components/GameCanvas';

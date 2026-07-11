@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { v4 as uuidv4 } from 'uuid';
 import { ControllerState } from './ControllerState';
+import * as THREE from 'three';
 
 interface NetworkState {
   sessionId: string;
@@ -59,6 +60,10 @@ export const useNetworkStore = create<NetworkState>((set, get) => {
           if (payload.q) {
             ControllerState.quaternion.set(payload.q[0], payload.q[1], payload.q[2], payload.q[3]);
           }
+          if (payload.yaw !== undefined && payload.pitch !== undefined) {
+            const euler = new THREE.Euler(payload.pitch, payload.yaw, 0, 'YXZ');
+            ControllerState.quaternion.setFromEuler(euler);
+          }
           if (payload.v) {
             ControllerState.velocity.set(payload.v[0], payload.v[1]);
           }
@@ -74,7 +79,7 @@ export const useNetworkStore = create<NetworkState>((set, get) => {
 
       ws.onclose = () => {
         set({ status: 'disconnected' });
-        // Attempt reconnect after 2 seconds
+
         setTimeout(() => get().connect(), 2000);
       };
     },

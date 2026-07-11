@@ -14,23 +14,21 @@ export const EnemyManager: React.FC<{ playerPosRef: React.MutableRefObject<THREE
       return;
     }
 
-    const spawnDelay = 4000; // Keep enemies low, slow fixed rate
+    const spawnDelay = 4000;
 
     const spawnTimer = setInterval(() => {
       setEnemies((prev) => {
-        if (prev.length >= 8) return prev; // Cap at 8 enemies
-        
-        const angle = Math.random() * Math.PI * 2;
-        const radius = 10 + Math.random() * 8;
-        
-        let x = playerPosRef.current.x + Math.cos(angle) * radius;
-        let z = playerPosRef.current.z + Math.sin(angle) * radius;
-        
-        // Clamp strictly within the warehouse bounds (40x40 means -20 to 20, use 18 for safety margin)
-        x = Math.max(-18, Math.min(18, x));
-        z = Math.max(-18, Math.min(18, z));
-        
-        return [...prev, { id: uuidv4(), pos: [x, 5, z] }];
+        if (prev.length >= 15) return prev; 
+
+        const radius = 25 + Math.random() * 15; 
+
+        const z = playerPosRef.current.z - radius;
+
+        const x = (Math.random() - 0.5) * 12; 
+
+        const y = 0.5; 
+
+        return [...prev, { id: uuidv4(), pos: [x, y, z] }];
       });
     }, spawnDelay);
 
