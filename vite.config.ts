@@ -23,6 +23,11 @@ function iGunWSServer() {
     configureServer(server: any) {
       if (!server.httpServer) return;
 
+      // Fix for Node.js 22.21.0 http2 regression with WebSockets
+      if (typeof server.httpServer.shouldUpgradeCallback !== 'function') {
+        server.httpServer.shouldUpgradeCallback = () => true;
+      }
+
       const wss = new WebSocketServer({ noServer: true });
       const sessions = new Map();
 
@@ -112,5 +117,8 @@ export default defineConfig({
   plugins: [react(), tailwindcss(), basicSsl(), iGunWSServer()],
   define: {
     '__LOCAL_IP__': JSON.stringify(getLocalIp()),
+  },
+  server: {
+    host: true,
   }
 })
